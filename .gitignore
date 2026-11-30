@@ -1,8 +1,17 @@
 node_modules/
 dist/
+.vite/
 .env
 .env.*
+!.env.example
 codeforces.json
 problems*.json
+export_cf.*
+skills-lock.json
+.agents/
+.commandcode/
+.vscode/
+backend/scripts/
+backend/src/scripts/
 scratch/
 .DS_Store
