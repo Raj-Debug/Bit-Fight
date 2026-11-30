@@ -673,9 +673,6 @@ export default function Arena({ match, socket, user, onBackToLobby, onPotdSolved
               {opponentName ? (
                 <span className="opponent-pill" title={`Playing against ${opponentName}`}>
                   <span className="opponent-vs">VS</span> {opponentName}
-                  {opponent?.isBot || match?.isBotMatch ? (
-                    <span className="opponent-vs">[BOT]</span>
-                  ) : null}
                 </span>
               ) : null}
 

@@ -179,7 +179,7 @@ export default function Lobby({
                       </span>
                       <span>{formatElapsed(QUEUE_TIMEOUT_SECONDS - queueElapsed)}</span>
                     </div>
-                    <div className="queue-hint">No opponent in 30s? You&apos;ll face BitBot</div>
+                    <div className="queue-hint">If not found, try a different mode</div>
                   </div>
 
                   <button

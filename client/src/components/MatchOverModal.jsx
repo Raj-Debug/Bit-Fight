@@ -68,9 +68,7 @@ export default function MatchOverModal({ matchEnd, user, onBackToLobby }) {
         transition={{ duration: 0.22 }}
       >
         <div className="verdict-card-head">
-          <span className="pixel-pill">
-            {matchEnd.isBotMatch ? "BOT MATCH · UNRANKED" : "MATCH COMPLETE"}
-          </span>
+          <span className="pixel-pill">MATCH COMPLETE</span>
           <div
             style={{
               color: `var(--${

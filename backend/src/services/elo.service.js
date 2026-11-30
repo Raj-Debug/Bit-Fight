@@ -2,14 +2,12 @@ import User from "../models/User.js";
 import { calculateEloDelta } from "../utils/elo.js";
 
 export async function applyMatchResult(match) {
-  if (match.isBotMatch) return null;
-
   const [playerA, playerB] = await Promise.all([
     User.findById(match.players[0]),
     User.findById(match.players[1]),
   ]);
 
-  if (!playerA || !playerB || playerA.isBot || playerB.isBot) return null;
+  if (!playerA || !playerB) return null;
 
   const winnerId = match.winner ? String(match.winner) : null;
   const aId = String(playerA._id);

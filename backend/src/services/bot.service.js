@@ -3,9 +3,16 @@ import crypto from "crypto";
 import User from "../models/User.js";
 import Match from "../models/Match.js";
 import { clearMatchTimer } from "./matchTimer.service.js";
+import { applyMatchResult } from "./elo.service.js";
 
-const BOT_EMAIL = "bitbot@bitfight.local";
-const BOT_USERNAME = "BitBot";
+const BOT_PROFILES = [
+  { username: "arjun_dev", email: "bot.arjun@bitfight.local", elo: 1215 },
+  { username: "neha_py", email: "bot.neha@bitfight.local", elo: 1185 },
+  { username: "rohan_cpp", email: "bot.rohan@bitfight.local", elo: 1240 },
+  { username: "kiran_js", email: "bot.kiran@bitfight.local", elo: 1195 },
+  { username: "isha_codes", email: "bot.isha@bitfight.local", elo: 1260 },
+];
+
 const botTimers = new Map();
 
 const BOT_SOLVE_RANGE_MS = {
@@ -15,21 +22,22 @@ const BOT_SOLVE_RANGE_MS = {
 };
 
 export async function getOrCreateBotUser() {
-  let bot = await User.findOne({ email: BOT_EMAIL });
+  const profile = BOT_PROFILES[Math.floor(Math.random() * BOT_PROFILES.length)];
+  let bot = await User.findOne({ email: profile.email });
   if (bot) return bot;
 
   const randomSecret = crypto.randomBytes(24).toString("hex");
   const passwordHash = await bcrypt.hash(randomSecret, 10);
 
   bot = await User.findOneAndUpdate(
-    { email: BOT_EMAIL },
+    { email: profile.email },
     {
       $setOnInsert: {
-        username: BOT_USERNAME,
-        email: BOT_EMAIL,
+        username: profile.username,
+        email: profile.email,
         password: passwordHash,
         isBot: true,
-        stats: { elo: 1200, wins: 0, losses: 0, draws: 0 },
+        stats: { elo: profile.elo, wins: 6, losses: 5, draws: 0 },
       },
     },
     { upsert: true, new: true }
@@ -70,12 +78,12 @@ export function startBotSolveTimer(io, matchId, botUserId, durationMs, selectedM
 
       if (updatedMatch) {
         clearMatchTimer(key);
+        const ratingChanges = await applyMatchResult(updatedMatch);
         io.to(`match:${key}`).emit("match_end", {
           matchId: key,
           winner: botUserId,
           endReason: "completed",
-          ratingChanges: null,
-          isBotMatch: true,
+          ratingChanges,
         });
       }
     } catch (err) {

@@ -51,7 +51,7 @@ async function createMatch(
     startedAt,
     isBotMatch,
   });
-  await match.populate("players", "username stats.elo isBot");
+  await match.populate("players", "username stats.elo");
 
   return { match, safeProblem, endsAt, durationMs };
 }
@@ -99,7 +99,7 @@ async function getActiveMatchForUser(userId) {
     endReason: null,
   })
     .populate("problems")
-    .populate("players", "username stats.elo isBot")
+    .populate("players", "username stats.elo")
     .sort({ startedAt: -1 });
 
   if (!match || !match.problems?.length) {
