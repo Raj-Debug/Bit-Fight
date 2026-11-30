@@ -244,12 +244,10 @@ export default function Lobby({
 
         <div className="tmux-bar" aria-hidden="true">
           <div className="tmux-left">
-            <span className="tmux-mode">NORMAL</span>
             <span className="tmux-seg">bitfight</span>
             <span className="tmux-seg is-dim">{activeModeObj.id}</span>
           </div>
           <div className="tmux-right">
-            <span className="tmux-seg is-dim">utf-8</span>
             <span className="tmux-seg">{myElo} elo</span>
           </div>
         </div>
