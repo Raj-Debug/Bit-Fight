@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "skills": {
+    "apple-design": {
+      "source": "dickwu/apple-design-skill",
+      "commit": "ab027f02f51572fcf494cbc182dd26b888a1d2bd",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "062014578059df4f38873a2469e4ce5a29e4f5625745ff2ee191a9a5d3276efa"
+    },
+    "brag": {
+      "source": "latent-spaces/brag",
+      "commit": "06379432a9243c951dfcc051153be18d2d261044",
+      "sourceType": "github",
+      "skillPath": "skills/brag/SKILL.md",
+      "computedHash": "031ed3d7176bd3808b031595bd2d5b46072375b54a23a78c02e5cdc137191c90"
+    },
+    "video-shotcraft": {
+      "source": "Vincentwei1021/video-shotcraft",
+      "commit": "85ad62df7ab3a72e87b6bfab7dc5591fc0dde518",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "e7629a73fe60183c44210e963a412aba1ea77a93d2cf7f97e1b47358a50190ca"
+    }
+  }
+}

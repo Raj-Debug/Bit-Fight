@@ -1,0 +1,274 @@
+import { useState, useEffect, useCallback } from "react";
+import { io } from "socket.io-client";
+import Arena from "./Arena";
+import AuthScreen from "./components/AuthScreen";
+import Lobby from "./components/Lobby";
+import ProfileDrawer from "./components/ProfileDrawer";
+import { API, fetchMe, fetchLeaderboard, fetchPotd, fighterId } from "./utils/api";
+
+export default function App() {
+  const [user, setUser] = useState(null);
+  const [checkingAuth, setCheckingAuth] = useState(() =>
+    Boolean(localStorage.getItem("token"))
+  );
+  const [checkingMatch, setCheckingMatch] = useState(true);
+
+  const [socket, setSocket] = useState(null);
+  const [socketStatus, setSocketStatus] = useState("Disconnected");
+  const [leaderboard, setLeaderboard] = useState([]);
+  const [potd, setPotd] = useState(null);
+  const [potdSolved, setPotdSolved] = useState(false);
+
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [inQueue, setInQueue] = useState(false);
+  const [queueMessage, setQueueMessage] = useState("");
+  const [match, setMatch] = useState(null);
+
+  const userId = fighterId(user);
+
+  const refreshUser = useCallback(async () => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      setUser(await fetchMe(token));
+    } catch {
+      localStorage.removeItem("token");
+      setUser(null);
+    }
+  }, []);
+
+  const refreshLeaderboard = useCallback(async () => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      setLeaderboard(await fetchLeaderboard(token));
+    } catch {
+      // Keep last known leaderboard on transient error.
+    }
+  }, []);
+
+useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    fetchMe(token)
+      .then((restoredUser) => setUser(restoredUser))
+      .catch(() => localStorage.removeItem("token"))
+      .finally(() => setCheckingAuth(false));
+  }, []);
+
+  // 2. Connect socket & listen for server events (keyed strictly on userId)
+  useEffect(() => {
+    if (!userId) return;
+
+    setCheckingMatch(true);
+
+    const token = localStorage.getItem("token");
+    const newSocket = io(API, { auth: { token } });
+
+    fetchLeaderboard(token)
+      .then((board) => setLeaderboard(board))
+      .catch(() => {});
+
+    fetchPotd()
+      .then((data) => {
+        setPotd(data);
+        if (data?.date) {
+          try {
+            setPotdSolved(localStorage.getItem(`bitfight_potd_solved_${data.date}`) === "1");
+          } catch {
+            setPotdSolved(false);
+          }
+        }
+      })
+      .catch(() => {});
+
+    function handleConnect() {
+      setSocket(newSocket);
+      setSocketStatus("Connected: " + newSocket.id);
+    }
+
+    function handleDisconnect() {
+      setSocketStatus("Disconnected");
+    }
+
+    function handleConnectError(err) {
+      setSocketStatus("Error: " + err.message);
+      setCheckingMatch(false);
+    }
+
+    function handleNoActiveMatch() {
+      setCheckingMatch(false);
+    }
+
+    function handleQueueWaiting(data) {
+      setInQueue(true);
+      setQueueMessage(data?.message || "Looking for an opponent...");
+    }
+
+    function handleQueueLeft() {
+      setInQueue(false);
+      setQueueMessage("");
+    }
+
+    function handleQueueError(data) {
+      setInQueue(false);
+      setQueueMessage("Error: " + (data?.message || "Queue error"));
+    }
+
+    function handleQueueTimeout() {
+      setInQueue(false);
+      setQueueMessage("");
+    }
+
+    function handleMatchStart(data) {
+      setInQueue(false);
+      setQueueMessage("");
+      setMatch(data);
+      setCheckingMatch(false);
+    }
+
+    newSocket.on("connect", handleConnect);
+    newSocket.on("disconnect", handleDisconnect);
+    newSocket.on("connect_error", handleConnectError);
+    newSocket.on("no_active_match", handleNoActiveMatch);
+    newSocket.on("queue_waiting", handleQueueWaiting);
+    newSocket.on("queue_left", handleQueueLeft);
+    newSocket.on("queue_error", handleQueueError);
+    newSocket.on("queue_timeout", handleQueueTimeout);
+    newSocket.on("match_start", handleMatchStart);
+
+    return () => {
+      newSocket.off("connect", handleConnect);
+      newSocket.off("disconnect", handleDisconnect);
+      newSocket.off("connect_error", handleConnectError);
+      newSocket.off("no_active_match", handleNoActiveMatch);
+      newSocket.off("queue_waiting", handleQueueWaiting);
+      newSocket.off("queue_left", handleQueueLeft);
+      newSocket.off("queue_error", handleQueueError);
+      newSocket.off("queue_timeout", handleQueueTimeout);
+      newSocket.off("match_start", handleMatchStart);
+      newSocket.disconnect();
+    };
+  }, [userId]);
+
+
+  function handleAuthSuccess(data) {
+    localStorage.setItem("token", data.token);
+    setUser(data.user);
+    refreshLeaderboard();
+  }
+
+  function handleLogout() {
+    localStorage.removeItem("token");
+    setUser(null);
+    setSocket(null);
+    setSocketStatus("Disconnected");
+    setLeaderboard([]);
+    setInQueue(false);
+    setQueueMessage("");
+    setMatch(null);
+    setProfileOpen(false);
+  }
+
+  function handleFindMatch(selectedMode, problemType = "dsa") {
+    if (!socket) return;
+    setQueueMessage("");
+    socket.emit("join_queue", { mode: selectedMode, problemtype: problemType });
+  }
+
+  function handleLeaveQueue(selectedMode, problemType = "dsa") {
+    if (!socket) return;
+    socket.emit("leave_queue", { mode: selectedMode, problemtype: problemType });
+  }
+
+  function handleBackToLobby() {
+    setMatch(null);
+    refreshUser();
+    refreshLeaderboard();
+  }
+
+  function handleSolvePotd() {
+    if (!potd?.problem) return;
+    setMatch({
+      matchId: `potd-${potd.date}`,
+      problem: potd.problem,
+      isPotd: true,
+      date: potd.date,
+    });
+  }
+
+  function handlePotdSolved(dateKey) {
+    setPotdSolved(true);
+    try {
+      if (dateKey) {
+        localStorage.setItem(`bitfight_potd_solved_${dateKey}`, "1");
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+if (checkingAuth || (user && checkingMatch)) {
+    return (
+      <div className="auth-loading">
+        LOADING FIGHTER DATA<span aria-hidden="true">...</span>
+      </div>
+    );
+  }
+
+  if (user && match) {
+    return (
+      <Arena
+        key={match.matchId}
+        match={match}
+        socket={socket}
+        user={user}
+        onBackToLobby={handleBackToLobby}
+        onPotdSolved={handlePotdSolved}
+      />
+    );
+  }
+
+  if (user) {
+    let myRank = null;
+    for (let i = 0; i < leaderboard.length; i += 1) {
+      if (fighterId(leaderboard[i]) === userId) {
+        myRank = i + 1;
+        break;
+      }
+    }
+
+    return (
+      <>
+        <Lobby
+          user={user}
+          leaderboard={leaderboard}
+          potd={potd}
+          potdSolved={potdSolved}
+          socketStatus={socketStatus}
+          socketReady={Boolean(socket)}
+          inQueue={inQueue}
+          queueMessage={queueMessage}
+          onFindMatch={handleFindMatch}
+          onLeaveQueue={handleLeaveQueue}
+          onSolvePotd={handleSolvePotd}
+          onOpenProfile={() => setProfileOpen(true)}
+          onLogout={handleLogout}
+        />
+
+        <ProfileDrawer
+          open={profileOpen}
+          onClose={() => setProfileOpen(false)}
+          user={user}
+          socketStatus={socketStatus}
+          myRank={myRank}
+        />
+      </>
+    );
+  }
+
+  return <AuthScreen onAuthSuccess={handleAuthSuccess} />;
+}

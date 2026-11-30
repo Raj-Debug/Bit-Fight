@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.*
+codeforces.json
+problems*.json
+scratch/
+.DS_Store
