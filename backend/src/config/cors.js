@@ -20,6 +20,7 @@ export const corsOptions = {
     if (allowed.includes(normalized)) {
       return callback(null, true);
     }
+    console.warn("CORS blocked origin:", normalized, "Allowed:", allowed);
     return callback(new Error(`CORS blocked for origin: ${origin}`));
   },
   credentials: true,

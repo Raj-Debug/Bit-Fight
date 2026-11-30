@@ -10,11 +10,15 @@ function getUtcDateKey() {
 }
 
 function hashDateKey(dateKey) {
-  let hash = 0;
+  let hash = 2166136261;
   for (let i = 0; i < dateKey.length; i += 1) {
-    hash = (hash * 31 + dateKey.charCodeAt(i)) >>> 0;
+    hash ^= dateKey.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
   }
-  return hash;
+  hash ^= hash >>> 16;
+  hash = Math.imul(hash, 0x85ebca6b);
+  hash ^= hash >>> 13;
+  return hash >>> 0;
 }
 
 export async function getProblemOfTheDay() {

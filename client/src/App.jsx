@@ -66,7 +66,10 @@ useEffect(() => {
     setCheckingMatch(true);
 
     const token = localStorage.getItem("token");
-    const newSocket = io(API, { auth: { token } });
+    const newSocket = io(API, {
+      auth: { token },
+      transports: ["websocket", "polling"],
+    });
 
     fetchLeaderboard(token)
       .then((board) => setLeaderboard(board))
