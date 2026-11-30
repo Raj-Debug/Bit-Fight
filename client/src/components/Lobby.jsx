@@ -9,7 +9,7 @@ import RatingChartCard from "./RatingChartCard";
 import RankTiersCard from "./RankTiersCard";
 import { fighterId } from "../utils/api";
 
-const QUEUE_TIMEOUT_SECONDS = 120;
+const QUEUE_TIMEOUT_SECONDS = 30;
 
 const PROBLEM_TYPES = [
   { id: "dsa", label: "DSA", Icon: Braces },
@@ -61,7 +61,7 @@ export default function Lobby({
   }, [inQueue]);
 
   useEffect(() => {
-    if (inQueue && queueElapsed >= QUEUE_TIMEOUT_SECONDS) {
+    if (inQueue && queueElapsed >= QUEUE_TIMEOUT_SECONDS + 5) {
       onLeaveQueue(selectedMode, problemType);
     }
   }, [inQueue, queueElapsed, onLeaveQueue, selectedMode, problemType]);
@@ -179,7 +179,7 @@ export default function Lobby({
                       </span>
                       <span>{formatElapsed(QUEUE_TIMEOUT_SECONDS - queueElapsed)}</span>
                     </div>
-                    <div className="queue-hint">No opponent in 2m? You&apos;ll face BitBot</div>
+                    <div className="queue-hint">No opponent in 30s? You&apos;ll face BitBot</div>
                   </div>
 
                   <button
