@@ -116,9 +116,63 @@ function asText(value) {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
+function formatCfMath(expr) {
+  let out = String(expr)
+    .replace(/\\(?:text|texttt|mathrm|mathbf)\{([^}]*)\}/g, "$1")
+    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, "($1)/($2)")
+    .replace(/\\sqrt\{([^}]*)\}/g, "sqrt($1)")
+    .replace(/\\leq?/g, "≤")
+    .replace(/\\geq?/g, "≥")
+    .replace(/\\neq?/g, "≠")
+    .replace(/\\lt\b/g, "<")
+    .replace(/\\gt\b/g, ">")
+    .replace(/\\cdot\b/g, "·")
+    .replace(/\\times\b/g, "×")
+    .replace(/\\oplus\b/g, "⊕")
+    .replace(/\\bmod\b/g, "mod")
+    .replace(/\\pmod\{([^}]*)\}/g, "(mod $1)")
+    .replace(/\\rightarrow\b|\\to\b/g, "→")
+    .replace(/\\leftarrow\b/g, "←")
+    .replace(/\\ldots\b|\\dots\b|\\cdots\b/g, "…")
+    .replace(/\\infty\b/g, "∞")
+    .replace(/\\lfloor\b/g, "⌊")
+    .replace(/\\rfloor\b/g, "⌋")
+    .replace(/\\lceil\b/g, "⌈")
+    .replace(/\\rceil\b/g, "⌉")
+    .replace(/\\sum\b/g, "∑")
+    .replace(/\\prod\b/g, "∏")
+    .replace(/\\min\b/g, "min")
+    .replace(/\\max\b/g, "max")
+    .replace(/\\log\b/g, "log")
+    .replace(/\\in\b/g, "∈")
+    .replace(/\\notin\b/g, "∉")
+    .replace(/\\,/g, " ")
+    .replace(/\\;/g, " ")
+    .replace(/\\([%$&#_])/g, "$1")
+    .replace(/[{}]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return out;
+}
+
 function renderInlineMarkdown(text) {
-  const tokens = String(text).split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
+  const tokens = String(text).split(/(\$\$\$[\s\S]+?\$\$\$|\$\$[\s\S]+?\$\$|`[^`]+`|\*\*[^*]+\*\*)/g);
   return tokens.map((part, idx) => {
+    if (part.startsWith("$$$") && part.endsWith("$$$") && part.length >= 6) {
+      return (
+        <code className="inline-code" key={idx}>
+          {formatCfMath(part.slice(3, -3))}
+        </code>
+      );
+    }
+    if (part.startsWith("$$") && part.endsWith("$$") && part.length >= 4) {
+      return (
+        <code className="inline-code" key={idx}>
+          {formatCfMath(part.slice(2, -2))}
+        </code>
+      );
+    }
     if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
       return (
         <code className="inline-code" key={idx}>
