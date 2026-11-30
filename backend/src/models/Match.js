@@ -51,6 +51,10 @@ const matchSchema = new mongoose.Schema(
     endedAt: {
       type: Date,
     },
+    isBotMatch: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true }
 );

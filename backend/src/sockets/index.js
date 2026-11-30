@@ -14,6 +14,11 @@ import { applyMatchResult } from "../services/elo.service.js";
 import { runCode } from "../services/submissionService.js";
 import { startMatchTimer } from "../services/matchTimer.service.js";
 import { corsOptions } from "../config/cors.js";
+import {
+  getOrCreateBotUser,
+  startBotSolveTimer,
+  clearBotTimer,
+} from "../services/bot.service.js";
 import { getActiveMatchForUser } from "../services/match.service.js";
 
 const QUEUE_TIMEOUT_MS = 2 * 60 * 1000;
@@ -66,6 +71,7 @@ export function initSockets(httpServer) {
       startedAt: match.startedAt,
       problem: safeProblem,
       endsAt,
+      isBotMatch: Boolean(match.isBotMatch),
     });
   } else {
     socket.emit("no_active_match");
@@ -132,10 +138,34 @@ export function initSockets(httpServer) {
         queueTimers.delete(String(socket.userId));
         try {
           await leaveQueue(socket.userId, selectedMode, problemtype);
+          const botUser = await getOrCreateBotUser();
+          const { match, safeProblem, endsAt, durationMs } = await createMatch(
+            socket.userId,
+            botUser._id,
+            selectedMode,
+            problemtype,
+            { isBotMatch: true }
+          );
+
+          const matchRoom = `match:${match._id}`;
+          io.in(`user:${socket.userId}`).socketsJoin(matchRoom);
+
+          io.to(matchRoom).emit("match_start", {
+            matchId: match._id,
+            players: match.players,
+            startedAt: match.startedAt,
+            problem: safeProblem,
+            endsAt,
+            isBotMatch: true,
+          });
+          startMatchTimer(io, match._id, durationMs);
+          startBotSolveTimer(io, match._id, botUser._id, durationMs, selectedMode);
         } catch (err) {
-          console.error("queue timeout cleanup error:", err);
+          console.error("bot fallback error:", err);
+          socket.emit("queue_timeout", {
+            message: "No opponent found. Try again or pick a different mode.",
+          });
         }
-        socket.emit("queue_timeout", { message: "No opponent found. Try again or pick a different mode." });
       }, QUEUE_TIMEOUT_MS);
 
       queueTimers.set(String(socket.userId), timer);
@@ -175,6 +205,7 @@ export function initSockets(httpServer) {
 
         if (result.matchEnded) {
           clearMatchTimer(matchId);
+          clearBotTimer(matchId);
           const endedMatch = result.match || (await Match.findById(matchId));
           const ratingChanges = await applyMatchResult(endedMatch);
 
@@ -183,6 +214,7 @@ export function initSockets(httpServer) {
             winner: result.winner,
             endReason: "completed",
             ratingChanges,
+            isBotMatch: Boolean(endedMatch?.isBotMatch),
           });
         }
       } catch (err) {
@@ -213,6 +245,7 @@ export function initSockets(httpServer) {
         });
 
         clearMatchTimer(matchId);
+        clearBotTimer(matchId);
         const endedMatch = result.players ? result : await Match.findById(matchId);
         const ratingChanges = await applyMatchResult(endedMatch);
 
@@ -222,6 +255,7 @@ export function initSockets(httpServer) {
           endReason: "forfeit",
           forfeitedBy: socket.userId,
           ratingChanges,
+          isBotMatch: Boolean(endedMatch?.isBotMatch),
         });
       } catch (err) {
         socket.emit("match_error", { message: err.message });

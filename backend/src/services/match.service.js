@@ -23,7 +23,13 @@ function toSafeProblem(problem) {
   return safe;
 }
 
-async function createMatch(player1Id, player2Id, selectedMode = "medium", problemtype = "dsa") {
+async function createMatch(
+  player1Id,
+  player2Id,
+  selectedMode = "medium",
+  problemtype = "dsa",
+  { isBotMatch = false } = {}
+) {
   const [problem] = await Problem.aggregate([
     { $match: { problemtype, difficulty: selectedMode } },
     { $sample: { size: 1 } },
@@ -43,8 +49,9 @@ async function createMatch(player1Id, player2Id, selectedMode = "medium", proble
     players: [player1Id, player2Id],
     problems: [problem._id],
     startedAt,
+    isBotMatch,
   });
-  await match.populate("players", "username rating");
+  await match.populate("players", "username stats.elo isBot");
 
   return { match, safeProblem, endsAt, durationMs };
 }
@@ -92,7 +99,7 @@ async function getActiveMatchForUser(userId) {
     endReason: null,
   })
     .populate("problems")
-    .populate("players", "username rating")
+    .populate("players", "username stats.elo isBot")
     .sort({ startedAt: -1 });
 
   if (!match || !match.problems?.length) {
