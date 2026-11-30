@@ -1,42 +1,41 @@
 import Problem from "../models/Problem.js";
+import redis from "../config/redis.js";
 import { toSafeProblem } from "./match.service.js";
 import {
   runSampleCasesForProblem,
   evaluateAllCasesForProblem,
 } from "./submissionService.js";
 
-function getUtcDateKey() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function hashDateKey(dateKey) {
-  let hash = 2166136261;
-  for (let i = 0; i < dateKey.length; i += 1) {
-    hash ^= dateKey.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  hash ^= hash >>> 16;
-  hash = Math.imul(hash, 0x85ebca6b);
-  hash ^= hash >>> 13;
-  return hash >>> 0;
-}
+const POTD_KEY = "potd:current";
+const POTD_TTL_SECONDS = 24 * 60 * 60; // 24 hours
 
 export async function getProblemOfTheDay() {
-  const total = await Problem.countDocuments();
-  if (total === 0) {
-    return null;
+  let problem = null;
+
+  try {
+    const cachedId = await redis.get(POTD_KEY);
+    if (cachedId) {
+      problem = await Problem.findById(cachedId);
+    }
+  } catch (err) {
+    console.warn("POTD Redis read error:", err.message);
   }
 
-  const dateKey = getUtcDateKey();
-  const index = hashDateKey(dateKey) % total;
-  const [problem] = await Problem.find().sort({ _id: 1 }).skip(index).limit(1);
-
   if (!problem) {
-    return null;
+    const [randomProblem] = await Problem.aggregate([{ $sample: { size: 1 } }]);
+    if (!randomProblem) {
+      return null;
+    }
+    problem = randomProblem;
+
+    try {
+      await redis.set(POTD_KEY, String(problem._id), "EX", POTD_TTL_SECONDS);
+    } catch (err) {
+      console.warn("POTD Redis write error:", err.message);
+    }
   }
 
   return {
-    date: dateKey,
     problem: toSafeProblem(problem),
   };
 }

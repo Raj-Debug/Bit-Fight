@@ -15,9 +15,7 @@ export default function ProblemOfTheDay({ potd, solved, onSolve }) {
             <span className="term-dot" />
             <span className="term-dot" />
           </span>
-          <span className="term-win-title">
-            PROBLEM OF THE DAY {potd?.date ? `· ${potd.date}` : ""}
-          </span>
+          <span className="term-win-title">PROBLEM OF THE DAY</span>
         </div>
         <span className="term-tag is-phosphor">{difficulty}</span>
       </div>

@@ -594,7 +594,7 @@ export default function Arena({ match, socket, user, onBackToLobby, onPotdSolved
         });
         setOutput({ kind: "submission", data });
         if (data?.solved) {
-          onPotdSolved?.(match.date);
+          onPotdSolved?.(match.problemId || problem._id);
         }
       } catch (err) {
         setOutput({ kind: "error", title: "Submission Error", message: err.message });

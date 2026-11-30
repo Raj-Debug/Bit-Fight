@@ -78,9 +78,10 @@ useEffect(() => {
     fetchPotd()
       .then((data) => {
         setPotd(data);
-        if (data?.date) {
+        const pid = data?.problem?._id;
+        if (pid) {
           try {
-            setPotdSolved(localStorage.getItem(`bitfight_potd_solved_${data.date}`) === "1");
+            setPotdSolved(localStorage.getItem(`bitfight_potd_solved_${pid}`) === "1");
           } catch {
             setPotdSolved(false);
           }
@@ -196,18 +197,18 @@ useEffect(() => {
   function handleSolvePotd() {
     if (!potd?.problem) return;
     setMatch({
-      matchId: `potd-${potd.date}`,
+      matchId: `potd-${potd.problem._id}`,
       problem: potd.problem,
       isPotd: true,
-      date: potd.date,
+      problemId: potd.problem._id,
     });
   }
 
-  function handlePotdSolved(dateKey) {
+  function handlePotdSolved(problemId) {
     setPotdSolved(true);
     try {
-      if (dateKey) {
-        localStorage.setItem(`bitfight_potd_solved_${dateKey}`, "1");
+      if (problemId) {
+        localStorage.setItem(`bitfight_potd_solved_${problemId}`, "1");
       }
     } catch {
       // Ignore storage errors
