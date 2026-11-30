@@ -21,7 +21,7 @@ import {
 } from "../services/bot.service.js";
 import { getActiveMatchForUser } from "../services/match.service.js";
 
-const QUEUE_TIMEOUT_MS = 30 * 1000;
+const QUEUE_TIMEOUT_MS = 60 * 1000;
 const queueTimers = new Map();
 
 function clearQueueTimer(userId) {

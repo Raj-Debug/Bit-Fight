@@ -9,7 +9,7 @@ import RatingChartCard from "./RatingChartCard";
 import RankTiersCard from "./RankTiersCard";
 import { fighterId } from "../utils/api";
 
-const QUEUE_TIMEOUT_SECONDS = 30;
+const QUEUE_TIMEOUT_SECONDS = 120;
 
 const PROBLEM_TYPES = [
   { id: "dsa", label: "DSA", Icon: Braces },
