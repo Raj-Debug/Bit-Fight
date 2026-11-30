@@ -4,7 +4,7 @@ import { Clock, LogOut, Play, Send, Code2 } from "lucide-react";
 import Editor from "@monaco-editor/react";
 import { BrandMark } from "./components/BrandMark";
 import MatchOverModal from "./components/MatchOverModal";
-import { runPotdCode, submitPotdCode } from "./utils/api";
+import { fighterId, runPotdCode, submitPotdCode } from "./utils/api";
 
 const CRITICAL_SECONDS = 60;
 
@@ -628,6 +628,11 @@ export default function Arena({ match, socket, user, onBackToLobby, onPotdSolved
   }
 
   const problemType = problem.problemtype === "codeforces" ? "codeforces" : "dsa";
+  const myId = fighterId(user);
+  const opponent = Array.isArray(match?.players)
+    ? match.players.find((p) => fighterId(p) !== myId)
+    : null;
+  const opponentName = opponent?.username || null;
   const canSubmit = !busy && sourceCode.trim() !== "";
   const isCritical = secondsLeft !== null && secondsLeft <= CRITICAL_SECONDS;
   const parsed = parseProblemDescription(problem.description);
@@ -665,6 +670,12 @@ export default function Arena({ match, socket, user, onBackToLobby, onPotdSolved
             </>
           ) : (
             <>
+              {opponentName ? (
+                <span className="opponent-pill" title={`Playing against ${opponentName}`}>
+                  <span className="opponent-vs">VS</span> {opponentName}
+                </span>
+              ) : null}
+
               <motion.div
                 className={`timer ${isCritical ? "is-critical" : ""}`}
                 animate={isCritical ? { opacity: [1, 0.5, 1] } : { opacity: 1 }}

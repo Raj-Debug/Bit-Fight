@@ -44,6 +44,7 @@ async function createMatch(player1Id, player2Id, selectedMode = "medium", proble
     problems: [problem._id],
     startedAt,
   });
+  await match.populate("players", "username rating");
 
   return { match, safeProblem, endsAt, durationMs };
 }
@@ -91,6 +92,7 @@ async function getActiveMatchForUser(userId) {
     endReason: null,
   })
     .populate("problems")
+    .populate("players", "username rating")
     .sort({ startedAt: -1 });
 
   if (!match || !match.problems?.length) {

@@ -1371,6 +1371,29 @@ select:focus-visible {
   color: var(--steel);
 }
 
+.opponent-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  background: var(--bg);
+  border: 1.5px solid var(--border-bright);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text);
+  max-width: 180px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.opponent-vs {
+  font-family: var(--font-pixel);
+  font-size: 0.62rem;
+  color: var(--px);
+}
+
 .arena-hud-right {
   display: flex;
   align-items: center;
