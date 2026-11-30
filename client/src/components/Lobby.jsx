@@ -179,7 +179,6 @@ export default function Lobby({
                       </span>
                       <span>{formatElapsed(QUEUE_TIMEOUT_SECONDS - queueElapsed)}</span>
                     </div>
-                    <div className="queue-hint">If not found, try a different mode</div>
                   </div>
 
                   <button
