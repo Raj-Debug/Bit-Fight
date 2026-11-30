@@ -11,7 +11,9 @@ export default function App() {
   const [checkingAuth, setCheckingAuth] = useState(() =>
     Boolean(localStorage.getItem("token"))
   );
-  const [checkingMatch, setCheckingMatch] = useState(true);
+  const [checkingMatch, setCheckingMatch] = useState(
+    () => localStorage.getItem("bitfight_in_match") === "1"
+  );
 
   const [socket, setSocket] = useState(null);
   const [socketStatus, setSocketStatus] = useState("Disconnected");
@@ -63,7 +65,8 @@ useEffect(() => {
   useEffect(() => {
     if (!userId) return;
 
-    setCheckingMatch(true);
+    const wasInMatch = localStorage.getItem("bitfight_in_match") === "1";
+    setCheckingMatch(wasInMatch);
 
     const token = localStorage.getItem("token");
     const newSocket = io(API, {
@@ -100,10 +103,12 @@ useEffect(() => {
 
     function handleConnectError(err) {
       setSocketStatus("Error: " + err.message);
+      localStorage.removeItem("bitfight_in_match");
       setCheckingMatch(false);
     }
 
     function handleNoActiveMatch() {
+      localStorage.removeItem("bitfight_in_match");
       setCheckingMatch(false);
     }
 
@@ -128,6 +133,7 @@ useEffect(() => {
     }
 
     function handleMatchStart(data) {
+      localStorage.setItem("bitfight_in_match", "1");
       setInQueue(false);
       setQueueMessage("");
       setMatch(data);
@@ -167,6 +173,7 @@ useEffect(() => {
 
   function handleLogout() {
     localStorage.removeItem("token");
+    localStorage.removeItem("bitfight_in_match");
     setUser(null);
     setSocket(null);
     setSocketStatus("Disconnected");
@@ -189,6 +196,7 @@ useEffect(() => {
   }
 
   function handleBackToLobby() {
+    localStorage.removeItem("bitfight_in_match");
     setMatch(null);
     refreshUser();
     refreshLeaderboard();
@@ -215,12 +223,18 @@ useEffect(() => {
     }
   }
 
-if (checkingAuth || (user && checkingMatch)) {
+  const restoringMatch = localStorage.getItem("bitfight_in_match") === "1";
+
+  if (restoringMatch && (checkingAuth || (user && checkingMatch))) {
     return (
       <div className="auth-loading">
         LOADING FIGHTER DATA<span aria-hidden="true">...</span>
       </div>
     );
+  }
+
+  if (checkingAuth) {
+    return null;
   }
 
   if (user && match) {

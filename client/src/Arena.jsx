@@ -480,6 +480,7 @@ export default function Arena({ match, socket, user, onBackToLobby, onPotdSolved
   useEffect(() => {
     if (!matchEnd) return;
     try {
+      localStorage.removeItem("bitfight_in_match");
       localStorage.removeItem(codeStorageKey);
       localStorage.removeItem(langStorageKey);
     } catch {
