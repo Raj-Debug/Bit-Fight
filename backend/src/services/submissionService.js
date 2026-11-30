@@ -25,7 +25,7 @@ function buildRunnableCode(problem, language, sourceCode) {
     if (!driver) {
       throw new Error(`Language "${language}" is not supported for this DSA problem`);
     }
-    return driver.replace("__USER_CODE__", () => sourceCode);
+    return driver.replace(/(?:\/\/|#)\s*__USER_CODE__|__USER_CODE__/, () => sourceCode);
   }
 
   throw new Error(`Unsupported problem type: ${problemtype}`);
