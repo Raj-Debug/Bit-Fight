@@ -4,7 +4,14 @@ import Arena from "./Arena";
 import AuthScreen from "./components/AuthScreen";
 import Lobby from "./components/Lobby";
 import ProfileDrawer from "./components/ProfileDrawer";
-import { API, fetchMe, fetchLeaderboard, fetchPotd, fighterId } from "./utils/api";
+import {
+  API,
+  fetchMe,
+  fetchLeaderboard,
+  fetchPotd,
+  createGuestSession,
+  fighterId,
+} from "./utils/api";
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -22,6 +29,7 @@ export default function App() {
   const [potdSolved, setPotdSolved] = useState(false);
 
   const [profileOpen, setProfileOpen] = useState(false);
+  const [showAuth, setShowAuth] = useState(false);
   const [inQueue, setInQueue] = useState(false);
   const [queueMessage, setQueueMessage] = useState("");
   const [match, setMatch] = useState(null);
@@ -51,14 +59,37 @@ export default function App() {
     }
   }, []);
 
-useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
+  useEffect(() => {
+    let active = true;
 
-    fetchMe(token)
-      .then((restoredUser) => setUser(restoredUser))
-      .catch(() => localStorage.removeItem("token"))
-      .finally(() => setCheckingAuth(false));
+    async function ensureSession() {
+      const token = localStorage.getItem("token");
+      if (token) {
+        try {
+          const restoredUser = await fetchMe(token);
+          if (active) setUser(restoredUser);
+          return;
+        } catch {
+          localStorage.removeItem("token");
+        }
+      }
+
+      try {
+        const guest = await createGuestSession();
+        localStorage.setItem("token", guest.token);
+        if (active) setUser(guest.user);
+      } catch {
+        // Offline / backend starting up; Lobby still renders
+      }
+    }
+
+    ensureSession().finally(() => {
+      if (active) setCheckingAuth(false);
+    });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   // 2. Connect socket & listen for server events (keyed strictly on userId)
@@ -168,20 +199,26 @@ useEffect(() => {
   function handleAuthSuccess(data) {
     localStorage.setItem("token", data.token);
     setUser(data.user);
+    setShowAuth(false);
     refreshLeaderboard();
   }
 
-  function handleLogout() {
+  async function handleLogout() {
     localStorage.removeItem("token");
     localStorage.removeItem("bitfight_in_match");
-    setUser(null);
     setSocket(null);
     setSocketStatus("Disconnected");
-    setLeaderboard([]);
     setInQueue(false);
     setQueueMessage("");
     setMatch(null);
     setProfileOpen(false);
+    try {
+      const guest = await createGuestSession();
+      localStorage.setItem("token", guest.token);
+      setUser(guest.user);
+    } catch {
+      setUser(null);
+    }
   }
 
   function handleFindMatch(selectedMode, problemType = "dsa") {
@@ -250,43 +287,49 @@ useEffect(() => {
     );
   }
 
-  if (user) {
-    let myRank = null;
-    for (let i = 0; i < leaderboard.length; i += 1) {
-      if (fighterId(leaderboard[i]) === userId) {
-        myRank = i + 1;
-        break;
-      }
-    }
-
+  if (showAuth) {
     return (
-      <>
-        <Lobby
-          user={user}
-          leaderboard={leaderboard}
-          potd={potd}
-          potdSolved={potdSolved}
-          socketStatus={socketStatus}
-          socketReady={Boolean(socket)}
-          inQueue={inQueue}
-          queueMessage={queueMessage}
-          onFindMatch={handleFindMatch}
-          onLeaveQueue={handleLeaveQueue}
-          onSolvePotd={handleSolvePotd}
-          onOpenProfile={() => setProfileOpen(true)}
-          onLogout={handleLogout}
-        />
-
-        <ProfileDrawer
-          open={profileOpen}
-          onClose={() => setProfileOpen(false)}
-          user={user}
-          socketStatus={socketStatus}
-          myRank={myRank}
-        />
-      </>
+      <AuthScreen
+        onAuthSuccess={handleAuthSuccess}
+        onCancel={() => setShowAuth(false)}
+      />
     );
   }
 
-  return <AuthScreen onAuthSuccess={handleAuthSuccess} />;
+  let myRank = null;
+  for (let i = 0; i < leaderboard.length; i += 1) {
+    if (fighterId(leaderboard[i]) === userId) {
+      myRank = i + 1;
+      break;
+    }
+  }
+
+  return (
+    <>
+      <Lobby
+        user={user || { username: "guest", stats: { elo: 1200, wins: 0, losses: 0 }, isGuest: true }}
+        leaderboard={leaderboard}
+        potd={potd}
+        potdSolved={potdSolved}
+        socketStatus={socketStatus}
+        socketReady={Boolean(socket)}
+        inQueue={inQueue}
+        queueMessage={queueMessage}
+        onFindMatch={handleFindMatch}
+        onLeaveQueue={handleLeaveQueue}
+        onSolvePotd={handleSolvePotd}
+        onOpenProfile={() => setProfileOpen(true)}
+        onOpenAuth={() => setShowAuth(true)}
+        onLogout={handleLogout}
+      />
+
+      <ProfileDrawer
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        user={user || { username: "guest", stats: { elo: 1200, wins: 0, losses: 0 }, isGuest: true }}
+        socketStatus={socketStatus}
+        myRank={myRank}
+      />
+    </>
+  );
 }

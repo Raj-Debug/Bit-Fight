@@ -1,8 +1,17 @@
 import { Router } from "express";
-import { registerUser, loginUser, getUserById } from "../services/auth.service.js";
+import { registerUser, loginUser, getUserById, createGuestUser } from "../services/auth.service.js";
 import { authMiddleware } from "../middleware/auth.middleware.js";
 
 const router = Router();
+
+router.post("/guest", async (req, res) => {
+  try {
+    const { token, user } = await createGuestUser();
+    res.status(201).json({ token, user });
+  } catch (error) {
+    res.status(error.status || 500).json({ message: error.message });
+  }
+});
 
 router.post("/register", async (req, res) => {
   try {

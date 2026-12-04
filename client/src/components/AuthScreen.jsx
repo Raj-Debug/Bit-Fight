@@ -4,7 +4,7 @@ import { AlertCircle } from "lucide-react";
 import { BrandMark } from "./BrandMark";
 import { authenticateUser } from "../utils/api";
 
-export default function AuthScreen({ onAuthSuccess }) {
+export default function AuthScreen({ onAuthSuccess, onCancel }) {
   const [isRegister, setIsRegister] = useState(false);
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -141,6 +141,17 @@ export default function AuthScreen({ onAuthSuccess }) {
                   ? "Create Account"
                   : "Sign In"}
             </button>
+
+            {onCancel ? (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={onCancel}
+                style={{ width: "100%", marginTop: "0.5rem" }}
+              >
+                Continue as Guest
+              </button>
+            ) : null}
           </form>
         </div>
       </motion.div>

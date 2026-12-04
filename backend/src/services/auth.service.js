@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import User from "../models/User.js";
@@ -21,8 +22,25 @@ function toPublicUser(user) {
     username: user.username,
     email: user.email,
     stats: user.stats,
+    isGuest: Boolean(user.isGuest),
     createdAt: user.createdAt,
   };
+}
+
+export async function createGuestUser() {
+  const suffix = crypto.randomBytes(3).toString("hex");
+  const username = `guest_${suffix}`;
+  const email = `${username}@bitfight.local`;
+  const hashedPassword = await bcrypt.hash(crypto.randomBytes(16).toString("hex"), 10);
+
+  const user = await User.create({
+    username,
+    email,
+    password: hashedPassword,
+    isGuest: true,
+  });
+
+  return { token: createToken(user._id), user: toPublicUser(user) };
 }
 
 export async function registerUser({ username, email, password }) {

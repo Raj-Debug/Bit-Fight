@@ -49,6 +49,19 @@ export async function authenticateUser(isRegister, payload) {
   return data;
 }
 
+export async function createGuestSession() {
+  const res = await fetch(`${API}/api/auth/guest`, {
+    method: "POST",
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.message || "Could not start guest session");
+  }
+
+  return data;
+}
+
 export async function fetchPotd() {
   const res = await fetch(`${API}/api/potd`);
   if (!res.ok) {

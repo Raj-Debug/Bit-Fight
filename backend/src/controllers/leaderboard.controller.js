@@ -17,7 +17,10 @@ export async function getLeaderboard(req, res) {
   const limit = parseLimit(req.query.limit);
 
   try {
-    const players = await User.find({ isBot: { $ne: true } })
+    const players = await User.find({
+      isBot: { $ne: true },
+      isGuest: { $ne: true },
+    })
       .select("username stats")
       .sort({ "stats.elo": -1, "stats.wins": -1 })
       .limit(limit)

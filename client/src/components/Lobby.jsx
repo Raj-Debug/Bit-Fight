@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { User, LogOut, Swords, Radar, X, Braces, Terminal } from "lucide-react";
+import { User, LogOut, LogIn, Swords, Radar, X, Braces, Terminal } from "lucide-react";
 import { BrandMark } from "./BrandMark";
 import ModeGrid, { MODES } from "./ModeGrid";
 import ProblemOfTheDay from "./ProblemOfTheDay";
@@ -35,6 +35,7 @@ export default function Lobby({
   onLeaveQueue,
   onSolvePotd,
   onOpenProfile,
+  onOpenAuth,
   onLogout,
 }) {
   const [problemType, setProblemType] = useState("dsa");
@@ -97,15 +98,26 @@ export default function Lobby({
             <User size={14} strokeWidth={2} />
             profile
           </button>
-          <button
-            type="button"
-            className="btn-icon"
-            onClick={onLogout}
-            title="Sign out"
-            aria-label="Sign out"
-          >
-            <LogOut size={15} strokeWidth={2} />
-          </button>
+          {user?.isGuest || !user ? (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={onOpenAuth}
+            >
+              <LogIn size={14} strokeWidth={2} />
+              sign in
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn-icon"
+              onClick={onLogout}
+              title="Sign out"
+              aria-label="Sign out"
+            >
+              <LogOut size={15} strokeWidth={2} />
+            </button>
+          )}
         </div>
       </header>
 
