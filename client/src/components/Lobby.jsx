@@ -94,9 +94,9 @@ export default function Lobby({
         <BrandMark />
 
         <div className="top-nav-right">
-          <button type="button" className="btn-secondary" onClick={onOpenProfile}>
+          <button type="button" className="btn-secondary" onClick={onOpenProfile} title="Edit handle & profile">
             <User size={14} strokeWidth={2} />
-            profile
+            {user?.username || "profile"}
           </button>
           {user?.isGuest || !user ? (
             <button

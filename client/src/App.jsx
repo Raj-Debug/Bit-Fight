@@ -10,6 +10,7 @@ import {
   fetchLeaderboard,
   fetchPotd,
   createGuestSession,
+  updateUsername,
   fighterId,
 } from "./utils/api";
 
@@ -232,6 +233,16 @@ export default function App() {
     socket.emit("leave_queue", { mode: selectedMode, problemtype: problemType });
   }
 
+  async function handleUpdateUsername(newUsername) {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      throw new Error("Session not ready yet");
+    }
+    const updatedUser = await updateUsername(token, newUsername);
+    setUser(updatedUser);
+    refreshLeaderboard();
+  }
+
   function handleBackToLobby() {
     localStorage.removeItem("bitfight_in_match");
     setMatch(null);
@@ -329,6 +340,7 @@ export default function App() {
         user={user || { username: "guest", stats: { elo: 1200, wins: 0, losses: 0 }, isGuest: true }}
         socketStatus={socketStatus}
         myRank={myRank}
+        onUpdateUsername={handleUpdateUsername}
       />
     </>
   );

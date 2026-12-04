@@ -62,6 +62,24 @@ export async function createGuestSession() {
   return data;
 }
 
+export async function updateUsername(token, username) {
+  const res = await fetch(`${API}/api/auth/username`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ username }),
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.message || "Could not update username");
+  }
+
+  return data.user;
+}
+
 export async function fetchPotd() {
   const res = await fetch(`${API}/api/potd`);
   if (!res.ok) {

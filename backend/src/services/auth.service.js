@@ -84,3 +84,29 @@ export async function getUserById(userId) {
 
   return user;
 }
+
+export async function updateUsername(userId, rawUsername) {
+  const username = String(rawUsername ?? "").trim();
+  if (!/^[a-zA-Z0-9_-]{2,20}$/.test(username)) {
+    throw httpError(
+      400,
+      "Username must be 2–20 characters (letters, numbers, _ or -)"
+    );
+  }
+
+  const taken = await User.findOne({ username, _id: { $ne: userId } });
+  if (taken) {
+    throw httpError(409, "Username already taken");
+  }
+
+  const updated = await User.findByIdAndUpdate(
+    userId,
+    { username },
+    { new: true }
+  );
+  if (!updated) {
+    throw httpError(404, "User not found");
+  }
+
+  return toPublicUser(updated);
+}

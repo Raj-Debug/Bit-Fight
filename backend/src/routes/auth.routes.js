@@ -1,5 +1,11 @@
 import { Router } from "express";
-import { registerUser, loginUser, getUserById, createGuestUser } from "../services/auth.service.js";
+import {
+  registerUser,
+  loginUser,
+  getUserById,
+  createGuestUser,
+  updateUsername,
+} from "../services/auth.service.js";
 import { authMiddleware } from "../middleware/auth.middleware.js";
 
 const router = Router();
@@ -34,6 +40,15 @@ router.post("/login", async (req, res) => {
 router.get("/me", authMiddleware, async (req, res) => {
   try {
     const user = await getUserById(req.user.id);
+    res.status(200).json({ user });
+  } catch (error) {
+    res.status(error.status || 500).json({ message: error.message });
+  }
+});
+
+router.patch("/username", authMiddleware, async (req, res) => {
+  try {
+    const user = await updateUsername(req.user.id, req.body?.username);
     res.status(200).json({ user });
   } catch (error) {
     res.status(error.status || 500).json({ message: error.message });
