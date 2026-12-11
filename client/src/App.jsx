@@ -14,20 +14,53 @@ import {
   fighterId,
 } from "./utils/api";
 
+function readCache(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeCache(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export default function App() {
-  const [user, setUser] = useState(null);
-  const [checkingAuth, setCheckingAuth] = useState(() =>
-    Boolean(localStorage.getItem("token"))
-  );
+  const [user, setUser] = useState(() => {
+    const hasToken = Boolean(localStorage.getItem("token"));
+    return hasToken ? readCache("bitfight_cache_user", null) : null;
+  });
+  const [checkingAuth, setCheckingAuth] = useState(() => {
+    const hasToken = Boolean(localStorage.getItem("token"));
+    const cachedUser = hasToken ? readCache("bitfight_cache_user", null) : null;
+    return hasToken && !cachedUser;
+  });
   const [checkingMatch, setCheckingMatch] = useState(
     () => localStorage.getItem("bitfight_in_match") === "1"
   );
 
   const [socket, setSocket] = useState(null);
   const [socketStatus, setSocketStatus] = useState("Disconnected");
-  const [leaderboard, setLeaderboard] = useState([]);
-  const [potd, setPotd] = useState(null);
-  const [potdSolved, setPotdSolved] = useState(false);
+  const [leaderboard, setLeaderboard] = useState(() =>
+    readCache("bitfight_cache_leaderboard", [])
+  );
+  const [potd, setPotd] = useState(() => readCache("bitfight_cache_potd", null));
+  const [potdSolved, setPotdSolved] = useState(() => {
+    const cached = readCache("bitfight_cache_potd", null);
+    const pid = cached?.problem?._id;
+    if (!pid) return false;
+    try {
+      return localStorage.getItem(`bitfight_potd_solved_${pid}`) === "1";
+    } catch {
+      return false;
+    }
+  });
 
   const [profileOpen, setProfileOpen] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
@@ -42,24 +75,55 @@ export default function App() {
     if (!token) return;
 
     try {
-      setUser(await fetchMe(token));
+      const freshUser = await fetchMe(token);
+      setUser(freshUser);
+      writeCache("bitfight_cache_user", freshUser);
     } catch {
       localStorage.removeItem("token");
+      localStorage.removeItem("bitfight_cache_user");
       setUser(null);
     }
   }, []);
 
   const refreshLeaderboard = useCallback(async () => {
     const token = localStorage.getItem("token");
-    if (!token) return;
-
     try {
-      setLeaderboard(await fetchLeaderboard(token));
+      const board = await fetchLeaderboard(token);
+      setLeaderboard(board);
+      writeCache("bitfight_cache_leaderboard", board);
     } catch {
       // Keep last known leaderboard on transient error.
     }
   }, []);
 
+  // 1a. Fetch public Lobby data (leaderboard + POTD) immediately on mount in parallel
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+
+    fetchLeaderboard(token)
+      .then((board) => {
+        setLeaderboard(board);
+        writeCache("bitfight_cache_leaderboard", board);
+      })
+      .catch(() => {});
+
+    fetchPotd()
+      .then((data) => {
+        setPotd(data);
+        writeCache("bitfight_cache_potd", data);
+        const pid = data?.problem?._id;
+        if (pid) {
+          try {
+            setPotdSolved(localStorage.getItem(`bitfight_potd_solved_${pid}`) === "1");
+          } catch {
+            setPotdSolved(false);
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // 1b. Restore user or create guest session in parallel
   useEffect(() => {
     let active = true;
 
@@ -68,16 +132,19 @@ export default function App() {
       if (token) {
         try {
           const restoredUser = await fetchMe(token);
+          writeCache("bitfight_cache_user", restoredUser);
           if (active) setUser(restoredUser);
           return;
         } catch {
           localStorage.removeItem("token");
+          localStorage.removeItem("bitfight_cache_user");
         }
       }
 
       try {
         const guest = await createGuestSession();
         localStorage.setItem("token", guest.token);
+        writeCache("bitfight_cache_user", guest.user);
         if (active) setUser(guest.user);
       } catch {
         // Offline / backend starting up; Lobby still renders
@@ -104,25 +171,9 @@ export default function App() {
     const newSocket = io(API, {
       auth: { token },
       transports: ["websocket", "polling"],
+      reconnectionDelay: 500,
+      reconnectionDelayMax: 2000,
     });
-
-    fetchLeaderboard(token)
-      .then((board) => setLeaderboard(board))
-      .catch(() => {});
-
-    fetchPotd()
-      .then((data) => {
-        setPotd(data);
-        const pid = data?.problem?._id;
-        if (pid) {
-          try {
-            setPotdSolved(localStorage.getItem(`bitfight_potd_solved_${pid}`) === "1");
-          } catch {
-            setPotdSolved(false);
-          }
-        }
-      })
-      .catch(() => {});
 
     function handleConnect() {
       setSocket(newSocket);
@@ -199,6 +250,7 @@ export default function App() {
 
   function handleAuthSuccess(data) {
     localStorage.setItem("token", data.token);
+    writeCache("bitfight_cache_user", data.user);
     setUser(data.user);
     setShowAuth(false);
     refreshLeaderboard();
@@ -207,6 +259,7 @@ export default function App() {
   async function handleLogout() {
     localStorage.removeItem("token");
     localStorage.removeItem("bitfight_in_match");
+    localStorage.removeItem("bitfight_cache_user");
     setSocket(null);
     setSocketStatus("Disconnected");
     setInQueue(false);
@@ -216,6 +269,7 @@ export default function App() {
     try {
       const guest = await createGuestSession();
       localStorage.setItem("token", guest.token);
+      writeCache("bitfight_cache_user", guest.user);
       setUser(guest.user);
     } catch {
       setUser(null);
@@ -239,6 +293,7 @@ export default function App() {
       throw new Error("Session not ready yet");
     }
     const updatedUser = await updateUsername(token, newUsername);
+    writeCache("bitfight_cache_user", updatedUser);
     setUser(updatedUser);
     refreshLeaderboard();
   }
